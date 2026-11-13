@@ -24,19 +24,21 @@ on:
         type: boolean
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   update:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: '1.22'
 
@@ -58,9 +60,16 @@ jobs:
 
       - name: Check for changes
         id: changes
+        env:
+          INPUT_FORCE_RELEASE: ${{ inputs.force_release }}
         run: |
+          # force_release is empty on scheduled and push runs; a dispatch sends true or false.
+          case "$INPUT_FORCE_RELEASE" in
+            ''|true|false) ;;
+            *) echo "::error::Input force_release must be true or false"; exit 1 ;;
+          esac
           NEW_HASH=$(sha256sum data/crypto-database.json | cut -d' ' -f1)
-          if [ "${{ steps.before.outputs.hash }}" != "$NEW_HASH" ] || [ "${{ inputs.force_release }}" == "true" ]; then
+          if [ "${{ steps.before.outputs.hash }}" != "$NEW_HASH" ] || [ "$INPUT_FORCE_RELEASE" = "true" ]; then
             echo "changed=true" >> $GITHUB_OUTPUT
             echo "Database has changed or force release requested"
           else
@@ -99,7 +108,7 @@ jobs:
 
       - name: Create database release
         if: steps.changes.outputs.changed == 'true'
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v0.1.15
         with:
           tag_name: ${{ steps.tag.outputs.tag }}
           name: "Database Update ${{ steps.tag.outputs.tag }}"
