@@ -1,6 +1,5 @@
 # Automated database update workflow
 # - Runs weekly to ensure crypto database stays current
-# - Triggers on source database changes
 # - Can be manually triggered
 
 name: Update Database
@@ -9,12 +8,6 @@ on:
   schedule:
     # Run every Monday at 9:00 UTC
     - cron: '0 9 * * 1'
-  push:
-    branches: [main]
-    paths:
-      - 'internal/database/**'
-      - 'pkg/crypto/quantum.go'
-      - 'pkg/crypto/algorithms.go'
   workflow_dispatch:
     inputs:
       force_release:
